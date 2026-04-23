@@ -1,0 +1,72 @@
+Options -Indexes
+Options -MultiViews
+
+# PHP ayarları
+php_flag display_errors Off
+php_value upload_max_filesize 512M
+php_value post_max_size 512M
+php_value max_execution_time 300
+php_value memory_limit 256M
+
+# Güvenlik başlıkları
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Hassas dosyalara erişimi engelle
+<FilesMatch "^(config\.php|\.env|composer\.(json|lock))$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# includes/ ve database/ klasörlerine doğrudan erişimi engelle
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # HTTPS yönlendirme (isteğe bağlı)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # www → non-www (isteğe bağlı)
+    # RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+    # RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+
+    # install klasörünü koru
+    RewriteRule ^install/(.*)$ install/$1 [L]
+
+    # Mevcut dosya/klasörleri atla
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # includes/, database/, languages/ koruması
+    RewriteRule ^includes/ - [F,L]
+    RewriteRule ^database/ - [F,L]
+    RewriteRule ^languages/ - [F,L]
+
+    # Temiz URL'ler (isteğe bağlı)
+    # RewriteRule ^watch/([a-zA-Z0-9_-]+)/([a-zA-Z0-9_-]+)/?$ watch.php?platform=$1&id=$2 [L,QSA]
+    # RewriteRule ^category/([a-z0-9-]+)/?$ category.php?slug=$1 [L,QSA]
+    # RewriteRule ^profile/([a-zA-Z0-9_]+)/?$ profile.php?username=$1 [L,QSA]
+    # RewriteRule ^playlist/([0-9]+)/?$ playlist.php?id=$1 [L,QSA]
+</IfModule>
+
+# GZIP sıkıştırma
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json
+</IfModule>
+
+# Tarayıcı önbelleği
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/jpg "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/webp "access plus 1 month"
+    ExpiresByType text/css "access plus 1 week"
+    ExpiresByType application/javascript "access plus 1 week"
+</IfModule>
